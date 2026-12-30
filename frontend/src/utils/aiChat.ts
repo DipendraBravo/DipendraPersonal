@@ -89,6 +89,8 @@ const PROVIDERS: Provider[] = [
   { name: 'Pollinations Free', url: 'https://text.pollinations.ai/', kind: 'plain', model: 'openai-fast' },
 ];
 
+type ProviderError = Error & { status?: number; retryAfter?: number };
+
 function extractContent(data: any): string {
   const msg = data?.choices?.[0]?.message?.content;
   if (typeof msg === 'string') return msg.trim();
@@ -99,38 +101,113 @@ function extractContent(data: any): string {
   return '';
 }
 
+function extractDelta(json: any): string {
+  const delta = json?.choices?.[0]?.delta?.content;
+  if (typeof delta === 'string') return delta;
+  if (Array.isArray(delta)) {
+    return delta.map((p: any) => (typeof p === 'string' ? p : p?.text || '')).join('');
+  }
+  if (typeof json?.choices?.[0]?.text === 'string') return json.choices[0].text;
+  return '';
+}
+
+async function readEventStream(
+  response: Response,
+  onToken: (chunk: string) => void
+): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('Streaming is not supported in this browser.');
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let full = '';
+
+  const handleLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line || !line.startsWith('data:')) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === '[DONE]') return;
+    try {
+      const json = JSON.parse(payload);
+      const delta = extractDelta(json);
+      if (delta) {
+        full += delta;
+        onToken(delta);
+      }
+    } catch {
+      /* ignore malformed SSE chunk */
+    }
+  };
+
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    lines.forEach(handleLine);
+  }
+  buffer += decoder.decode();
+  if (buffer) handleLine(buffer);
+
+  return full.trim();
+}
+
 async function callProvider(
   provider: Provider,
   messages: Array<{ role: string; content: string }>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onToken?: (chunk: string) => void
 ): Promise<ChatReply> {
+  const canStream = provider.kind === 'openai' && !!onToken;
+  const body =
+    provider.kind === 'openai'
+      ? {
+          model: provider.model,
+          messages,
+          max_tokens: 900,
+          temperature: 0.7,
+          stream: canStream,
+        }
+      : { model: provider.model, messages, stream: false };
+
   let response: Response;
   try {
     response = await fetch(provider.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        provider.kind === 'openai'
-          ? {
-              model: provider.model,
-              messages,
-              max_tokens: 700,
-              temperature: 0.7,
-            }
-          : { model: provider.model, messages, stream: false }
-      ),
+      body: JSON.stringify(body),
       signal,
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new Error('Network error');
+    const e = new Error('Network error') as ProviderError;
+    throw e;
   }
 
   if (!response.ok) {
-    const err = new Error(`HTTP ${response.status}`);
-    (err as any).status = response.status;
-    (err as any).retryAfter = Number(response.headers.get('Retry-After')) || 0;
-    throw err;
+    const e = new Error(`HTTP ${response.status}`) as ProviderError;
+    e.status = response.status;
+    e.retryAfter = Number(response.headers.get('Retry-After')) || 0;
+    throw e;
+  }
+
+  if (canStream) {
+    const contentType = response.headers.get('Content-Type') || '';
+    if (contentType.includes('text/event-stream')) {
+      const streamed = await readEventStream(response, onToken as (chunk: string) => void);
+      if (streamed) return { text: streamed, provider: provider.name };
+      // Empty stream — fall through to error so next provider is tried.
+      throw new Error('Empty stream');
+    }
+    // Provider ignored stream: true and returned JSON.
+    const json = await response.json();
+    const text = extractContent(json);
+    if (text) {
+      onToken?.(text);
+      return { text, provider: provider.name };
+    }
+    throw new Error('Empty reply');
   }
 
   const text =
@@ -139,12 +216,14 @@ async function callProvider(
       : (await response.text()).trim();
 
   if (!text) throw new Error('Empty reply');
+  if (onToken) onToken(text);
   return { text, provider: provider.name };
 }
 
 export async function sendChatMessage(
   history: ChatMessage[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onToken?: (chunk: string) => void
 ): Promise<ChatReply> {
   const messages = [
     { role: 'system', content: CHAT_SYSTEM_PROMPT },
@@ -153,14 +232,25 @@ export async function sendChatMessage(
 
   let lastStatus = 0;
   let maxRetryAfter = 0;
+  let deliveredAnyToken = false;
+  const wrappedOnToken = onToken
+    ? (chunk: string) => {
+        deliveredAnyToken = true;
+        onToken(chunk);
+      }
+    : undefined;
 
   for (const provider of PROVIDERS) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     try {
-      return await callProvider(provider, messages, signal);
+      return await callProvider(provider, messages, signal, wrappedOnToken);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') throw err;
-      const e = err as any;
+      if (deliveredAnyToken) {
+        // Partial content already shown; do not duplicate by trying another provider.
+        throw new Error('The AI response was interrupted. Please try again.');
+      }
+      const e = err as ProviderError;
       lastStatus = e.status || lastStatus;
       if (e.status === 402 || e.status === 429) {
         maxRetryAfter = Math.max(maxRetryAfter, e.retryAfter || 0);

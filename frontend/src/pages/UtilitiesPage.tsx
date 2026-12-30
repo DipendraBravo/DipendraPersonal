@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { convertPdfToWord, ConversionResult } from '../utils/pdfToWord';
 import { AiChat } from '../components/Chat/AiChat';
+import PdfToolkit from '../components/Tools/PdfToolkit';
+import QrCodeTool from '../components/Tools/QrCodeTool';
+import NepaliDateTool from '../components/Tools/NepaliDateTool';
+import DevToolbox from '../components/Tools/DevToolbox';
 import { useSeo } from '../hooks/useSeo';
+import { useJsonLd } from '../hooks/useJsonLd';
+import { isToolId, TOOL_ORDER, TOOLS, ToolId } from '../data/tools';
 
-type ToolTab = 'pdf-to-word' | 'image-compressor' | 'ai-chat';
 type OutputFormat = 'image/jpeg' | 'image/webp' | 'image/png';
-
-const VALID_TABS: ToolTab[] = ['pdf-to-word', 'image-compressor', 'ai-chat'];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -16,47 +19,82 @@ function formatBytes(bytes: number): string {
 }
 
 const UtilitiesPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialParam = searchParams.get('tool') as ToolTab | null;
-  const [activeTab, setActiveTab] = useState<ToolTab>(
-    initialParam && VALID_TABS.includes(initialParam) ? initialParam : 'pdf-to-word'
-  );
+  const { toolId } = useParams<{ toolId?: string }>();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const legacyTool = searchParams.get('tool') || undefined;
+
+  const activeTab: ToolId = isToolId(toolId)
+    ? toolId
+    : isToolId(legacyTool)
+      ? legacyTool
+      : 'pdf-to-word';
+
   const [notice, setNotice] = useState<string | null>(null);
 
-  const TOOL_SEO: Record<ToolTab, { title: string; description: string }> = {
-    'pdf-to-word': {
-      title: 'PDF to Word Converter | Dipendra Tamang Free Utilities',
-      description:
-        'Convert PDF to editable Word (.docx) 100% inside your browser. Private, instant and free — by Dipendra Tamang (Dipen).',
-    },
-    'image-compressor': {
-      title: 'Image Compressor (KB Target & Quality) | Dipendra Tamang Free Utilities',
-      description:
-        'Compress JPG, PNG and WebP images in your browser with quality slider, target KB size, resize and live preview. Free & private.',
-    },
-    'ai-chat': {
-      title: 'AI Portfolio Copilot Chat | Ask Dipendra Tamang (Dipen)',
-      description:
-        'Chat with a free AI Copilot about Dipendra Tamang — Java, Monitoring, SRE, skills, experience, CV and free browser utilities.',
-    },
-  };
+  // Canonical per-tool URLs: /utilities/:toolId (redirect legacy ?tool= links)
+  useEffect(() => {
+    if (!toolId && isToolId(legacyTool)) {
+      navigate(`/utilities/${legacyTool}`, { replace: true });
+    } else if (toolId && !isToolId(toolId)) {
+      navigate('/utilities/pdf-to-word', { replace: true });
+    }
+  }, [toolId, legacyTool, navigate]);
+
+  const tool = TOOLS[activeTab];
+
   useSeo({
-    title: TOOL_SEO[activeTab].title,
-    description: TOOL_SEO[activeTab].description,
-    path: `/utilities?tool=${activeTab}`,
+    title: tool.title,
+    description: tool.description,
+    path: `/utilities/${activeTab}`,
+    keywords: tool.keywords,
   });
 
-  useEffect(() => {
-    const param = searchParams.get('tool') as ToolTab | null;
-    if (param && VALID_TABS.includes(param) && param !== activeTab) {
-      setActiveTab(param);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  useJsonLd('tool-page', {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: tool.label,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Any modern browser',
+        url: `https://dipendratamang.com.np/utilities/${activeTab}`,
+        description: tool.description,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        author: { '@type': 'Person', name: 'Dipendra Tamang', alternateName: 'Dipen' },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: tool.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://dipendratamang.com.np/' },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Free Utilities',
+            item: 'https://dipendratamang.com.np/utilities/pdf-to-word',
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: tool.label,
+            item: `https://dipendratamang.com.np/utilities/${activeTab}`,
+          },
+        ],
+      },
+    ],
+  });
 
-  const selectTab = (tab: ToolTab) => {
-    setActiveTab(tab);
-    setSearchParams({ tool: tab });
+  const selectTab = (tab: ToolId) => {
+    navigate(`/utilities/${tab}`);
+    setNotice(null);
   };
 
   const flashNotice = (msg: string) => {
@@ -337,45 +375,32 @@ const UtilitiesPage: React.FC = () => {
           Free Utilities<span className="text-[#1f4eff]">.</span>
         </h1>
         <p className="text-sm sm:text-base text-[#5a5a55] max-w-2xl">
-          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone. Plus a free AI Copilot to chat about Dipendra&apos;s work.
+          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone. PDF tools, image compression, QR codes, Nepali date converter, developer toolbox, plus a free AI Copilot.
         </p>
       </div>
 
-      {/* Focused Pill Tabs */}
+      {/* Pill Tabs (one canonical URL per tool) */}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => selectTab('pdf-to-word')}
-          className={`px-6 py-2.5 rounded-full text-xs font-mono-meta font-semibold uppercase tracking-[0.06em] border transition-all cursor-pointer ${
-            activeTab === 'pdf-to-word'
-              ? 'bg-[#111111] text-white border-[#111111]'
-              : 'bg-white text-[#5a5a55] border-[#e2e2da] hover:border-[#111111] hover:text-[#111111]'
-          }`}
-        >
-          PDF to Word (.docx)
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTab('image-compressor')}
-          className={`px-6 py-2.5 rounded-full text-xs font-mono-meta font-semibold uppercase tracking-[0.06em] border transition-all cursor-pointer ${
-            activeTab === 'image-compressor'
-              ? 'bg-[#1f4eff] text-white border-[#1f4eff]'
-              : 'bg-white text-[#5a5a55] border-[#e2e2da] hover:border-[#1f4eff] hover:text-[#1f4eff]'
-          }`}
-        >
-          Image Compressor
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTab('ai-chat')}
-          className={`px-6 py-2.5 rounded-full text-xs font-mono-meta font-semibold uppercase tracking-[0.06em] border transition-all cursor-pointer ${
-            activeTab === 'ai-chat'
-              ? 'bg-[#ff3b1f] text-white border-[#ff3b1f]'
-              : 'bg-white text-[#5a5a55] border-[#e2e2da] hover:border-[#ff3b1f] hover:text-[#ff3b1f]'
-          }`}
-        >
-          AI Copilot Chat
-        </button>
+        {TOOL_ORDER.map((id) => {
+          const isActive = activeTab === id;
+          const meta = TOOLS[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectTab(id)}
+              aria-current={isActive ? 'page' : undefined}
+              style={isActive ? { backgroundColor: meta.accent, borderColor: meta.accent } : undefined}
+              className={`px-5 py-2.5 rounded-full text-xs font-mono-meta font-semibold uppercase tracking-[0.06em] border transition-all cursor-pointer ${
+                isActive
+                  ? 'text-white'
+                  : 'bg-white text-[#5a5a55] border-[#e2e2da] hover:border-[#111111] hover:text-[#111111]'
+              }`}
+            >
+              {meta.label}
+            </button>
+          );
+        })}
       </div>
 
       {notice && (
@@ -388,6 +413,18 @@ const UtilitiesPage: React.FC = () => {
       <div className="bento-card p-6 sm:p-9 space-y-6">
         {/* ---------------- AI COPILOT CHAT ---------------- */}
         {activeTab === 'ai-chat' && <AiChat />}
+
+        {/* ---------------- PDF TOOLKIT ---------------- */}
+        {activeTab === 'pdf-toolkit' && <PdfToolkit onNotice={flashNotice} />}
+
+        {/* ---------------- QR CODE GENERATOR ---------------- */}
+        {activeTab === 'qr-code' && <QrCodeTool onNotice={flashNotice} />}
+
+        {/* ---------------- NEPALI DATE CONVERTER ---------------- */}
+        {activeTab === 'nepali-date' && <NepaliDateTool onNotice={flashNotice} />}
+
+        {/* ---------------- DEV TOOLBOX ---------------- */}
+        {activeTab === 'dev-toolbox' && <DevToolbox onNotice={flashNotice} />}
 
         {/* ---------------- PDF TO WORD ---------------- */}
         {activeTab === 'pdf-to-word' && (
@@ -866,6 +903,49 @@ const UtilitiesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* FAQ + JSON-LD backed Q&A for this tool */}
+      <section className="space-y-3" aria-label={`${tool.label} frequently asked questions`}>
+        <h2 className="font-display text-2xl font-bold text-[#111111]">
+          {tool.label} — FAQ
+        </h2>
+        <div className="space-y-2">
+          {tool.faqs.map((faq) => (
+            <details
+              key={faq.q}
+              className="group rounded-2xl border border-[#e2e2da] bg-white px-5 py-4 open:border-[#1f4eff]/40"
+            >
+              <summary className="cursor-pointer list-none flex items-center justify-between gap-3 font-display font-semibold text-sm sm:text-base text-[#111111]">
+                <span>{faq.q}</span>
+                <span className="text-[#1f4eff] text-lg leading-none transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p className="text-sm text-[#5a5a55] leading-relaxed mt-3">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Other tools */}
+      <section className="no-print space-y-3">
+        <h2 className="font-mono-meta text-xs font-semibold uppercase tracking-[0.12em] text-[#888880]">
+          More free tools
+        </h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {TOOL_ORDER.filter((id) => id !== activeTab).map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => selectTab(id)}
+              className="text-left rounded-2xl border border-[#e2e2da] bg-white p-4 hover:border-[#1f4eff] transition cursor-pointer group"
+            >
+              <div className="font-display font-bold text-[#111111] group-hover:text-[#1f4eff] transition-colors">
+                {TOOLS[id].label} →
+              </div>
+              <div className="text-xs text-[#5a5a55] mt-1 leading-relaxed">{TOOLS[id].blurb}</div>
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };

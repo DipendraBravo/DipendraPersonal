@@ -160,7 +160,7 @@ export const PROJECTS: ProjectItem[] = [
     description:
       'Upload any PDF and convert it into an editable Microsoft Word (.docx) document directly in your browser. Free for everyone, zero uploads to any server, instant download.',
     tech: ['PDF.js', 'docx', 'TypeScript', '100% Client-Side'],
-    internalRoute: '/utilities?tool=pdf-to-word',
+    internalRoute: '/utilities/pdf-to-word',
     internalLabel: 'Open Converter',
   },
   {
@@ -171,7 +171,7 @@ export const PROJECTS: ProjectItem[] = [
     description:
       'Compress and shrink JPG, PNG, and WebP images right inside your browser with live quality control, optional resize, before/after size comparison, and instant download.',
     tech: ['HTML5 Canvas', 'JPEG / WebP / PNG', '100% Client-Side'],
-    internalRoute: '/utilities?tool=image-compressor',
+    internalRoute: '/utilities/image-compressor',
     internalLabel: 'Open Compressor',
   },
   {
@@ -211,8 +211,19 @@ export const PROJECTS: ProjectItem[] = [
     description:
       'Chat with a free AI model about Dipendra (Dipen), his Java/SRE career, skills, projects, and contact details — no signup or API key needed.',
     tech: ['AI Chat', 'Free Model', 'English'],
-    internalRoute: '/utilities?tool=ai-chat',
+    internalRoute: '/utilities/ai-chat',
     internalLabel: 'Open AI Chat',
+  },
+  {
+    index: '07',
+    title: 'Free Browser Toolkit',
+    category: 'Free Browser Utilities',
+    year: 'Live',
+    description:
+      'PDF merge/split and images-to-PDF, QR code generator, Nepali date converter (BS ↔ AD), and a developer toolbox with JSON formatter, Base64, password generator, hashing, word counter and unit converter — all in-browser.',
+    tech: ['PDF Toolkit', 'QR Code', 'Nepali Date', 'Dev Toolbox'],
+    internalRoute: '/utilities/pdf-toolkit',
+    internalLabel: 'Open Toolkit',
   },
 ];
 

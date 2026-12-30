@@ -11,6 +11,32 @@ import {
 import ScrollReveal from '../components/Effects/ScrollReveal';
 import IncidentSimulator from '../components/Effects/IncidentSimulator';
 import { useSeo } from '../hooks/useSeo';
+import { useJsonLd } from '../hooks/useJsonLd';
+import { NOTES } from '../data/notes';
+import { downloadVCard } from '../utils/vcard';
+
+const FAQS = [
+  {
+    q: 'Who is Dipendra Tamang (Dipen)?',
+    a: 'Dipendra Tamang, also known as Dipen or Dipen Tamang, is a Lead Monitoring Engineer (Java) and Site Reliability Engineer from Kathmandu, Nepal. He works on production monitoring, incident response, root cause analysis, and observability for US healthcare platforms at Smart Data Solution.',
+  },
+  {
+    q: 'What does Dipendra Tamang do?',
+    a: 'Dipendra leads production monitoring and incident response for Java systems, builds Grafana dashboards, investigates issues using Graylog, Dynatrace and Observium, and ships permanent Java fixes. He also builds free, privacy-first browser utilities.',
+  },
+  {
+    q: 'What are Dipendra Tamang’s main skills?',
+    a: 'Java, Spring Boot, Micronaut, PostgreSQL, observability tools (Grafana, Graylog, Dynatrace, Observium), incident management, root cause analysis, Linux, and React with TypeScript.',
+  },
+  {
+    q: 'Is Dipen available for Java or SRE roles?',
+    a: 'Yes. Dipendra is open to discussing Java engineering, observability and SRE opportunities. You can reach him by email at dipendraistamang@gmail.com or through LinkedIn.',
+  },
+  {
+    q: 'What free tools does dipendratamang.com.np offer?',
+    a: 'Free browser tools include PDF to Word converter, PDF merge/split and images-to-PDF, image compressor with KB target, QR code generator, Nepali date converter (BS to AD and AD to BS), developer toolbox (JSON, Base64, password, hash, word counter, unit converter), and a free AI Copilot chat.',
+  },
+];
 
 const MARQUEE_ITEMS = [
   'JAVA 17',
@@ -40,6 +66,28 @@ const HomePage: React.FC = () => {
   const [selectedExp, setSelectedExp] = useState(0);
   const [activeSkillGroup, setActiveSkillGroup] = useState<string>('All');
   const [nepalTime, setNepalTime] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+
+  useJsonLd('home-faq', {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQS.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  });
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const subject = encodeURIComponent(`Hello Dipen — message from ${contactName || 'your website'}`);
+    const body = encodeURIComponent(
+      `${contactMessage}\n\n—\n${contactName || 'Visitor'}${contactEmail ? `\n${contactEmail}` : ''}`
+    );
+    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
+  };
 
   useEffect(() => {
     const updateClock = () => {
@@ -116,6 +164,20 @@ const HomePage: React.FC = () => {
             >
               Preview CV
             </button>
+            <button
+              type="button"
+              onClick={downloadVCard}
+              className="btn-ghost-studio px-6 py-3.5 text-sm cursor-pointer"
+              title="Save Dipendra (Dipen) to your phone or computer contacts"
+            >
+              Save Contact (.vcf)
+            </button>
+            <Link
+              to="/cv"
+              className="text-sm font-semibold text-[#111111] hover:text-[#1f4eff] px-3 py-2 transition-colors"
+            >
+              Online CV
+            </Link>
             <a
               href={PROFILE.linkedin}
               target="_blank"
@@ -188,7 +250,7 @@ const HomePage: React.FC = () => {
 
         {/* Bottom Row: Swiss Signal Red PDF → Word Featured Card */}
         <Link
-          to="/utilities?tool=pdf-to-word"
+          to="/utilities/pdf-to-word"
           className="lg:col-span-4 bento-red p-7 flex flex-col justify-between gap-6 group hero-pop d3"
         >
           <div className="flex items-center justify-between">
@@ -216,7 +278,7 @@ const HomePage: React.FC = () => {
 
         {/* Bottom Row: Free AI Copilot Chat Card */}
         <Link
-          to="/utilities?tool=ai-chat"
+          to="/utilities/ai-chat"
           className="lg:col-span-4 bento-cobalt p-7 flex flex-col justify-between gap-6 group hero-pop d4"
         >
           <div className="flex items-center justify-between">
@@ -431,7 +493,7 @@ const HomePage: React.FC = () => {
                 Built &amp; Shipped
               </h2>
             </div>
-            <Link to="/utilities?tool=pdf-to-word" className="btn-ink px-5 py-2.5 text-xs font-mono-meta uppercase">
+            <Link to="/utilities/pdf-to-word" className="btn-ink px-5 py-2.5 text-xs font-mono-meta uppercase">
               Open Free Tools →
             </Link>
           </div>
@@ -490,6 +552,55 @@ const HomePage: React.FC = () => {
                   )}
                 </div>
               </div>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ======================= ENGINEERING NOTES ======================= */}
+      <section className="space-y-8">
+        <ScrollReveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="font-mono-meta text-xs font-semibold uppercase tracking-[0.14em] text-[#ff3b1f]">
+                Notes / Engineering
+              </span>
+              <h2 className="font-display font-bold text-4xl sm:text-5xl tracking-[-0.03em] text-[#111111] mt-1">
+                Writing &amp; Lessons
+              </h2>
+              <p className="text-sm text-[#5a5a55] mt-2 max-w-xl">
+                Practical notes on production incident RCA, Spring Boot observability and Grafana dashboards.
+              </p>
+            </div>
+            <Link to="/notes" className="btn-ink px-5 py-2.5 text-xs font-mono-meta uppercase">
+              All Notes →
+            </Link>
+          </div>
+        </ScrollReveal>
+
+        <div className="grid md:grid-cols-3 gap-5">
+          {NOTES.map((note, idx) => (
+            <ScrollReveal key={note.slug} delayMs={idx * 60}>
+              <Link
+                to={`/notes/${note.slug}`}
+                className="bento-card p-6 h-full flex flex-col justify-between gap-5 group"
+              >
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-meta font-semibold uppercase tracking-[0.08em]">
+                    <span className="px-2.5 py-0.5 rounded-full text-white" style={{ backgroundColor: note.accent }}>
+                      {note.tags[0]}
+                    </span>
+                    <span className="text-[#888880]">{note.readingTime}</span>
+                  </div>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#111111] leading-snug group-hover:text-[#1f4eff] transition-colors">
+                    {note.title}
+                  </h3>
+                  <p className="text-sm text-[#5a5a55] leading-relaxed">{note.description}</p>
+                </div>
+                <span className="text-xs font-mono-meta font-semibold uppercase text-[#1f4eff]">
+                  Read note →
+                </span>
+              </Link>
             </ScrollReveal>
           ))}
         </div>
@@ -583,7 +694,122 @@ const HomePage: React.FC = () => {
               >
                 {PROFILE.phone}
               </a>
+              <button
+                type="button"
+                onClick={downloadVCard}
+                className="px-6 py-3.5 rounded-full text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer"
+              >
+                Save Contact (.vcf)
+              </button>
             </div>
+          </div>
+        </ScrollReveal>
+      </section>
+
+      {/* ======================= 06 FAQ ======================= */}
+      <section className="space-y-6">
+        <ScrollReveal>
+          <div>
+            <span className="font-mono-meta text-xs font-semibold uppercase tracking-[0.14em] text-[#1f4eff]">
+              06 / FAQ
+            </span>
+            <h2 className="font-display font-bold text-4xl sm:text-5xl tracking-[-0.03em] text-[#111111] mt-1">
+              Frequently Asked Questions
+            </h2>
+          </div>
+        </ScrollReveal>
+        <div className="space-y-2.5">
+          {FAQS.map((faq) => (
+            <details
+              key={faq.q}
+              className="group rounded-2xl border border-[#e2e2da] bg-white px-5 py-4 open:border-[#1f4eff]/40"
+            >
+              <summary className="cursor-pointer list-none flex items-center justify-between gap-3 font-display font-semibold text-base sm:text-lg text-[#111111]">
+                <span>{faq.q}</span>
+                <span className="text-[#1f4eff] text-xl leading-none transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p className="text-sm sm:text-base text-[#5a5a55] leading-relaxed mt-3">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* ======================= 07 QUICK MESSAGE ======================= */}
+      <section className="space-y-6">
+        <ScrollReveal>
+          <div className="bento-card p-7 sm:p-10 grid lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-5 space-y-3">
+              <span className="font-mono-meta text-xs font-semibold uppercase tracking-[0.14em] text-[#ff3b1f]">
+                07 / Quick Message
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] leading-tight">
+                Send a message from your email app.
+              </h2>
+              <p className="text-sm sm:text-base text-[#5a5a55] leading-relaxed">
+                No backend, no tracking, no forms stored anywhere. This opens your default email app with
+                everything pre-filled so you stay in control.
+              </p>
+              <div className="text-xs font-mono-meta text-[#888880] space-y-1 pt-1">
+                <div>Email: {PROFILE.email}</div>
+                <div>Phone: {PROFILE.phone}</div>
+                <div>Based in {PROFILE.location}</div>
+              </div>
+            </div>
+
+            <form onSubmit={handleContactSubmit} className="lg:col-span-7 space-y-3.5">
+              <div className="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="contact-name" className="block text-xs font-mono-meta font-semibold uppercase text-[#5a5a55] mb-1">
+                    Your name
+                  </label>
+                  <input
+                    id="contact-name"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full rounded-xl border border-[#d6d6ce] bg-[#fafaf7] px-3.5 py-2.5 text-sm text-[#111111] focus:border-[#1f4eff] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className="block text-xs font-mono-meta font-semibold uppercase text-[#5a5a55] mb-1">
+                    Your email
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-[#d6d6ce] bg-[#fafaf7] px-3.5 py-2.5 text-sm text-[#111111] focus:border-[#1f4eff] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="contact-message" className="block text-xs font-mono-meta font-semibold uppercase text-[#5a5a55] mb-1">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={4}
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  placeholder="Tell me about the role, project or question…"
+                  className="w-full rounded-xl border border-[#d6d6ce] bg-[#fafaf7] px-3.5 py-2.5 text-sm text-[#111111] focus:border-[#1f4eff] focus:outline-none resize-y"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={!contactMessage.trim()}
+                  className="btn-cobalt px-6 py-3 text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Open Email Draft →
+                </button>
+                <span className="text-[11px] font-mono-meta text-[#888880]">
+                  Opens your mail app — nothing is sent to a server.
+                </span>
+              </div>
+            </form>
           </div>
         </ScrollReveal>
       </section>

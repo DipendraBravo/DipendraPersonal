@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 const SITE_ORIGIN = 'https://dipendratamang.com.np';
 const DEFAULT_DESCRIPTION =
-  'Dipendra Tamang (Dipen) — Lead Monitoring Engineer (Java), Observability & SRE in Kathmandu, Nepal. Portfolio, CV, career, skills, and free browser tools.';
+  'Dipendra Tamang (Dipen) — Lead Monitoring Engineer (Java), Observability & SRE in Kathmandu, Nepal. Portfolio, CV, SRE notes, and free browser tools: PDF, image, QR, Nepali date, dev toolbox & AI chat.';
 
 export interface SeoOptions {
   title: string;
