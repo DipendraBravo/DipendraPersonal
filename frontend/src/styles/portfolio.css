@@ -1,0 +1,281 @@
+/* =====================================================================
+   Dipendra Tamang — Bright Swiss Studio Design System
+   Crisp off-white canvas, bold black typography, electric cobalt & red
+   ===================================================================== */
+
+:root {
+  --canvas: #f6f6f2;
+  --surface: #ffffff;
+  --ink: #111111;
+  --ink-muted: #5a5a55;
+  --ink-subtle: #888880;
+  --line: #e2e2da;
+  --line-strong: #c8c8be;
+  --cobalt: #1f4eff;
+  --cobalt-dark: #1538c7;
+  --signal-red: #ff3b1f;
+  --emerald: #059669;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--cobalt);
+  color: #ffffff;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+}
+
+/* Subtle Swiss architectural grid background */
+.swiss-bg {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Custom crisp scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #ecece6;
+}
+::-webkit-scrollbar-thumb {
+  background: #bdbdb4;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cobalt);
+}
+
+/* Bento Studio Cards */
+.bento-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow: 0 2px 10px rgba(17, 17, 17, 0.03);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease;
+}
+
+.bento-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 45px -18px rgba(17, 17, 17, 0.14);
+  border-color: var(--line-strong);
+}
+
+.bento-cobalt {
+  background: var(--cobalt);
+  color: #ffffff;
+  border: 1px solid #1a44e0;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 40px -18px rgba(31, 78, 255, 0.55);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease;
+}
+
+.bento-cobalt:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 26px 52px -18px rgba(31, 78, 255, 0.65);
+}
+
+.bento-red {
+  background: var(--signal-red);
+  color: #ffffff;
+  border: 1px solid #e63419;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 40px -18px rgba(255, 59, 31, 0.48);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease;
+}
+
+.bento-red:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 26px 52px -18px rgba(255, 59, 31, 0.58);
+}
+
+.bento-black {
+  background: var(--ink);
+  color: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 1.5rem;
+  box-shadow: 0 18px 40px -18px rgba(17, 17, 17, 0.4);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s ease;
+}
+
+.bento-black:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 26px 52px -18px rgba(17, 17, 17, 0.5);
+}
+
+/* Tactile Studio Buttons */
+.btn-cobalt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--cobalt);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 9999px;
+  border: 1px solid var(--cobalt);
+  box-shadow: 0 10px 24px -10px rgba(31, 78, 255, 0.6);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.2s ease,
+              box-shadow 0.25s ease;
+}
+
+.btn-cobalt:hover {
+  background: var(--cobalt-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -10px rgba(31, 78, 255, 0.72);
+}
+
+.btn-ink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 9999px;
+  border: 1px solid var(--ink);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.2s ease;
+}
+
+.btn-ink:hover {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  transform: translateY(-2px);
+}
+
+.btn-ghost-studio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 9999px;
+  border: 1px solid var(--line-strong);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.2s ease,
+              background-color 0.2s ease;
+}
+
+.btn-ghost-studio:hover {
+  border-color: var(--ink);
+  background: #f0f0ea;
+  transform: translateY(-2px);
+}
+
+/* Marquee Ticker */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: swissMarquee 28s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes swissMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Crisp Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.reveal-left {
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-left.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Hero entrance */
+.hero-pop {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: popIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.d1 { animation-delay: 0.04s; }
+.d2 { animation-delay: 0.12s; }
+.d3 { animation-delay: 0.2s; }
+.d4 { animation-delay: 0.28s; }
+
+@keyframes popIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageFade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .hero-pop,
+  .reveal,
+  .reveal-left,
+  .page-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
