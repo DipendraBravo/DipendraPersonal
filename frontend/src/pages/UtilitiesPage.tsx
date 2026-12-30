@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { convertPdfToWord, ConversionResult } from '../utils/pdfToWord';
+import { AiChat } from '../components/Chat/AiChat';
+import { useSeo } from '../hooks/useSeo';
 
-type ToolTab = 'pdf-to-word' | 'image-compressor';
+type ToolTab = 'pdf-to-word' | 'image-compressor' | 'ai-chat';
 type OutputFormat = 'image/jpeg' | 'image/webp' | 'image/png';
 
-const VALID_TABS: ToolTab[] = ['pdf-to-word', 'image-compressor'];
+const VALID_TABS: ToolTab[] = ['pdf-to-word', 'image-compressor', 'ai-chat'];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -20,6 +22,29 @@ const UtilitiesPage: React.FC = () => {
     initialParam && VALID_TABS.includes(initialParam) ? initialParam : 'pdf-to-word'
   );
   const [notice, setNotice] = useState<string | null>(null);
+
+  const TOOL_SEO: Record<ToolTab, { title: string; description: string }> = {
+    'pdf-to-word': {
+      title: 'PDF to Word Converter | Dipendra Tamang Free Utilities',
+      description:
+        'Convert PDF to editable Word (.docx) 100% inside your browser. Private, instant and free — by Dipendra Tamang (Dipen).',
+    },
+    'image-compressor': {
+      title: 'Image Compressor (KB Target & Quality) | Dipendra Tamang Free Utilities',
+      description:
+        'Compress JPG, PNG and WebP images in your browser with quality slider, target KB size, resize and live preview. Free & private.',
+    },
+    'ai-chat': {
+      title: 'AI Portfolio Copilot Chat | Ask Dipendra Tamang (Dipen)',
+      description:
+        'Chat with a free AI Copilot about Dipendra Tamang — Java, Monitoring, SRE, skills, experience, CV and free browser utilities.',
+    },
+  };
+  useSeo({
+    title: TOOL_SEO[activeTab].title,
+    description: TOOL_SEO[activeTab].description,
+    path: `/utilities?tool=${activeTab}`,
+  });
 
   useEffect(() => {
     const param = searchParams.get('tool') as ToolTab | null;
@@ -103,15 +128,18 @@ const UtilitiesPage: React.FC = () => {
   const [origDims, setOrigDims] = useState<{ w: number; h: number } | null>(null);
   const [isDraggingImg, setIsDraggingImg] = useState(false);
 
-  const [quality, setQuality] = useState(70);
+  const [quality, setQuality] = useState(80);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('image/jpeg');
   const [maxWidth, setMaxWidth] = useState<number>(0); // 0 = keep original width
+  const [sizeMode, setSizeMode] = useState<'quality' | 'target'>('quality');
+  const [targetKb, setTargetKb] = useState<string>('200');
 
   const [compBlob, setCompBlob] = useState<Blob | null>(null);
   const [compPreview, setCompPreview] = useState<string | null>(null);
   const [compDims, setCompDims] = useState<{ w: number; h: number } | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [imgError, setImgError] = useState<string | null>(null);
+  const [actualQuality, setActualQuality] = useState<number | null>(null);
 
   // Clean up object URLs
   useEffect(() => {
@@ -151,9 +179,10 @@ const UtilitiesPage: React.FC = () => {
     if (!origFile || !origPreview) return;
     let cancelled = false;
     setCompressing(true);
+    setImgError(null);
 
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       if (cancelled) return;
       let targetW = img.naturalWidth;
       let targetH = img.naturalHeight;
@@ -179,28 +208,89 @@ const UtilitiesPage: React.FC = () => {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, targetW, targetH);
       }
-
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, targetW, targetH);
 
-      canvas.toBlob(
-        (blob) => {
-          if (cancelled) return;
-          if (!blob) {
-            setImgError('Could not compress this image.');
-            setCompressing(false);
-            return;
+      const canvasToBlob = (q?: number): Promise<Blob | null> =>
+        new Promise((resolve) => {
+          canvas.toBlob((b) => resolve(b), outputFormat, q);
+        });
+
+      try {
+        let blob: Blob | null = null;
+        let usedQuality: number | null = null;
+
+        if (outputFormat === 'image/png') {
+          // PNG is lossless in browsers; quality slider doesn't apply.
+          blob = await canvasToBlob();
+          usedQuality = null;
+        } else if (sizeMode === 'quality') {
+          usedQuality = quality;
+          blob = await canvasToBlob(quality / 100);
+        } else {
+          // Target size mode: binary-search quality to get close to requested KB.
+          const desiredKb = Math.max(10, Math.min(20000, Number(targetKb) || 200));
+          const targetBytes = desiredKb * 1024;
+
+          let low = 0.05;
+          let high = 0.98;
+          let bestBlob: Blob | null = null;
+          let bestQuality = low;
+          let smallestBlob: Blob | null = null;
+          let smallestQuality = low;
+
+          for (let i = 0; i < 10; i++) {
+            if (cancelled) return;
+            const mid = (low + high) / 2;
+            const b = await canvasToBlob(mid);
+            if (!b) continue;
+
+            if (!smallestBlob || b.size < smallestBlob.size) {
+              smallestBlob = b;
+              smallestQuality = mid;
+            }
+
+            if (b.size <= targetBytes) {
+              bestBlob = b;
+              bestQuality = mid;
+              low = mid; // try to improve quality while staying under target
+            } else {
+              high = mid; // too big, reduce quality
+            }
           }
-          setCompBlob(blob);
-          setCompDims({ w: targetW, h: targetH });
-          setCompPreview((prev) => {
-            if (prev) URL.revokeObjectURL(prev);
-            return URL.createObjectURL(blob);
-          });
+
+          // If nothing fit under target, use the smallest result.
+          if (bestBlob) {
+            blob = bestBlob;
+            usedQuality = Math.round(bestQuality * 100);
+          } else {
+            blob = smallestBlob;
+            usedQuality = Math.round(smallestQuality * 100);
+          }
+        }
+
+        if (cancelled) return;
+        if (!blob) {
+          setImgError('Could not compress this image.');
           setCompressing(false);
-        },
-        outputFormat,
-        outputFormat === 'image/png' ? undefined : quality / 100
-      );
+          return;
+        }
+
+        const finalBlob = blob;
+        setCompBlob(finalBlob);
+        setCompDims({ w: targetW, h: targetH });
+        setActualQuality(usedQuality);
+        setCompPreview((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(finalBlob);
+        });
+        setCompressing(false);
+      } catch (err) {
+        if (cancelled) return;
+        setImgError('Failed to compress this image. Try another format or settings.');
+        setCompressing(false);
+      }
     };
     img.onerror = () => {
       if (!cancelled) {
@@ -213,7 +303,7 @@ const UtilitiesPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [origFile, origPreview, quality, outputFormat, maxWidth]);
+  }, [origFile, origPreview, quality, outputFormat, maxWidth, sizeMode, targetKb]);
 
   const handleDownloadImage = () => {
     if (!compBlob || !origFile) return;
@@ -247,11 +337,11 @@ const UtilitiesPage: React.FC = () => {
           Free Utilities<span className="text-[#1f4eff]">.</span>
         </h1>
         <p className="text-sm sm:text-base text-[#5a5a55] max-w-2xl">
-          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone.
+          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone. Plus a free AI Copilot to chat about Dipendra&apos;s work.
         </p>
       </div>
 
-      {/* Only 2 Focused Pill Tabs */}
+      {/* Focused Pill Tabs */}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -275,6 +365,17 @@ const UtilitiesPage: React.FC = () => {
         >
           Image Compressor
         </button>
+        <button
+          type="button"
+          onClick={() => selectTab('ai-chat')}
+          className={`px-6 py-2.5 rounded-full text-xs font-mono-meta font-semibold uppercase tracking-[0.06em] border transition-all cursor-pointer ${
+            activeTab === 'ai-chat'
+              ? 'bg-[#ff3b1f] text-white border-[#ff3b1f]'
+              : 'bg-white text-[#5a5a55] border-[#e2e2da] hover:border-[#ff3b1f] hover:text-[#ff3b1f]'
+          }`}
+        >
+          AI Copilot Chat
+        </button>
       </div>
 
       {notice && (
@@ -285,6 +386,9 @@ const UtilitiesPage: React.FC = () => {
 
       {/* Active Tool Card */}
       <div className="bento-card p-6 sm:p-9 space-y-6">
+        {/* ---------------- AI COPILOT CHAT ---------------- */}
+        {activeTab === 'ai-chat' && <AiChat />}
+
         {/* ---------------- PDF TO WORD ---------------- */}
         {activeTab === 'pdf-to-word' && (
           <div className="space-y-6">
@@ -403,7 +507,7 @@ const UtilitiesPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="text-xs font-mono-meta font-semibold uppercase text-[#059669]">
-                      ✓ Ready to Download
+                    Ready to Download
                     </div>
                     <div className="font-display text-lg font-bold text-[#111111] break-all mt-0.5">
                       {conversion.fileName}
@@ -506,28 +610,83 @@ const UtilitiesPage: React.FC = () => {
             {/* Controls */}
             {origFile && (
               <div className="space-y-6 page-enter">
-                <div className="grid md:grid-cols-3 gap-4 p-5 rounded-2xl bg-[#f6f6f2] border border-[#e2e2da]">
-                  {/* Quality Slider */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-mono-meta">
-                      <span className="text-[#5a5a55] uppercase font-semibold">Quality</span>
-                      <span className="font-bold text-[#1f4eff]">
-                        {outputFormat === 'image/png' ? 'Lossless' : `${quality}%`}
-                      </span>
+                <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4 p-5 rounded-2xl bg-[#f6f6f2] border border-[#e2e2da]">
+                  {/* Mode + Quality/Target */}
+                  <div className="space-y-3">
+                    <div className="text-xs font-mono-meta text-[#5a5a55] uppercase font-semibold">
+                      Compression Mode
                     </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={95}
-                      value={quality}
-                      disabled={outputFormat === 'image/png'}
-                      onChange={(e) => setQuality(Number(e.target.value))}
-                      className="w-full accent-[#1f4eff] disabled:opacity-40"
-                    />
-                    <div className="flex justify-between text-[10px] font-mono-meta text-[#888880]">
-                      <span>Smaller size</span>
-                      <span>Higher quality</span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSizeMode('quality')}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-mono-meta font-semibold uppercase border transition cursor-pointer ${
+                          sizeMode === 'quality'
+                            ? 'bg-[#111111] text-white border-[#111111]'
+                            : 'bg-white text-[#5a5a55] border-[#d6d6ce] hover:border-[#111111]'
+                        }`}
+                      >
+                        Quality
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSizeMode('target')}
+                        disabled={outputFormat === 'image/png'}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-mono-meta font-semibold uppercase border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          sizeMode === 'target'
+                            ? 'bg-[#1f4eff] text-white border-[#1f4eff]'
+                            : 'bg-white text-[#5a5a55] border-[#d6d6ce] hover:border-[#1f4eff] hover:text-[#1f4eff]'
+                        }`}
+                      >
+                        Target Size
+                      </button>
                     </div>
+
+                    {sizeMode === 'quality' ? (
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-xs font-mono-meta">
+                          <span className="text-[#5a5a55] uppercase font-semibold">Quality</span>
+                          <span className="font-bold text-[#1f4eff]">
+                            {outputFormat === 'image/png' ? 'Lossless' : `${quality}%`}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={10}
+                          max={100}
+                          value={quality}
+                          disabled={outputFormat === 'image/png'}
+                          onChange={(e) => setQuality(Number(e.target.value))}
+                          className="w-full accent-[#1f4eff] disabled:opacity-40"
+                        />
+                        <div className="flex justify-between text-[10px] font-mono-meta text-[#888880]">
+                          <span>Smaller file</span>
+                          <span>Better quality</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <label className="text-[11px] font-mono-meta text-[#5a5a55] uppercase font-semibold">
+                          Target File Size (KB)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={20}
+                            max={20000}
+                            step={10}
+                            value={targetKb}
+                            onChange={(e) => setTargetKb(e.target.value)}
+                            className="w-full rounded-xl bg-white border border-[#c8c8be] px-3 py-2 text-sm font-semibold text-[#111111] focus:border-[#1f4eff] focus:outline-none"
+                            placeholder="e.g. 200"
+                          />
+                          <span className="text-xs font-mono-meta text-[#5a5a55]">KB</span>
+                        </div>
+                        <p className="text-[10px] font-mono-meta text-[#777770]">
+                          Automatically adjusts quality to get as close as possible to your target.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Format Selector */}
@@ -537,13 +696,20 @@ const UtilitiesPage: React.FC = () => {
                     </div>
                     <select
                       value={outputFormat}
-                      onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
+                      onChange={(e) => {
+                        const next = e.target.value as OutputFormat;
+                        setOutputFormat(next);
+                        if (next === 'image/png') setSizeMode('quality');
+                      }}
                       className="w-full rounded-xl bg-white border border-[#c8c8be] px-3 py-2 text-sm font-semibold text-[#111111] focus:border-[#1f4eff] focus:outline-none"
                     >
-                      <option value="image/jpeg">JPEG (.jpg) — Best compression</option>
-                      <option value="image/webp">WebP (.webp) — Modern &amp; tiny</option>
-                      <option value="image/png">PNG (.png) — Lossless</option>
+                      <option value="image/jpeg">JPEG (.jpg) - Best for photos</option>
+                      <option value="image/webp">WebP (.webp) - Small & modern</option>
+                      <option value="image/png">PNG (.png) - Lossless (bigger)</option>
                     </select>
+                    <p className="text-[10px] font-mono-meta text-[#777770]">
+                      Tip: use JPEG or WebP for photos to get the smallest file size.
+                    </p>
                   </div>
 
                   {/* Max Width Resize */}
@@ -557,11 +723,31 @@ const UtilitiesPage: React.FC = () => {
                       className="w-full rounded-xl bg-white border border-[#c8c8be] px-3 py-2 text-sm font-semibold text-[#111111] focus:border-[#1f4eff] focus:outline-none"
                     >
                       <option value={0}>Keep original size</option>
+                      <option value={2560}>2560 px (2K)</option>
                       <option value={1920}>1920 px (Full HD)</option>
                       <option value={1280}>1280 px (HD / Web)</option>
                       <option value={800}>800 px (Email / Doc)</option>
                       <option value={500}>500 px (Small / Form)</option>
                     </select>
+                    <p className="text-[10px] font-mono-meta text-[#777770]">
+                      Resizing reduces file size significantly while keeping sharp quality.
+                    </p>
+                  </div>
+
+                  {/* Quick Presets */}
+                  <div className="space-y-2">
+                    <div className="text-xs font-mono-meta text-[#5a5a55] uppercase font-semibold">
+                      Quick Presets
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => { setSizeMode('target'); setOutputFormat('image/jpeg'); setTargetKb('100'); setMaxWidth(1280); }} className="px-3 py-2 rounded-xl bg-white border border-[#d6d6ce] text-[11px] font-mono-meta font-semibold hover:border-[#1f4eff] hover:text-[#1f4eff] transition cursor-pointer">~100 KB</button>
+                      <button type="button" onClick={() => { setSizeMode('target'); setOutputFormat('image/jpeg'); setTargetKb('200'); setMaxWidth(1920); }} className="px-3 py-2 rounded-xl bg-white border border-[#d6d6ce] text-[11px] font-mono-meta font-semibold hover:border-[#1f4eff] hover:text-[#1f4eff] transition cursor-pointer">~200 KB</button>
+                      <button type="button" onClick={() => { setSizeMode('quality'); setOutputFormat('image/webp'); setQuality(85); setMaxWidth(0); }} className="px-3 py-2 rounded-xl bg-white border border-[#d6d6ce] text-[11px] font-mono-meta font-semibold hover:border-[#1f4eff] hover:text-[#1f4eff] transition cursor-pointer">High Quality</button>
+                      <button type="button" onClick={() => { setSizeMode('quality'); setOutputFormat('image/jpeg'); setQuality(60); setMaxWidth(1280); }} className="px-3 py-2 rounded-xl bg-white border border-[#d6d6ce] text-[11px] font-mono-meta font-semibold hover:border-[#1f4eff] hover:text-[#1f4eff] transition cursor-pointer">Small Web</button>
+                    </div>
+                    <p className="text-[10px] font-mono-meta text-[#777770]">
+                      Pick a preset, then fine-tune the controls manually anytime.
+                    </p>
                   </div>
                 </div>
 
@@ -576,6 +762,9 @@ const UtilitiesPage: React.FC = () => {
                         <div className="font-display text-xl font-bold text-[#111111]">
                           {formatBytes(origFile.size)}
                         </div>
+                        <div className="text-[10px] font-mono-meta text-[#888880]">
+                          {Math.round(origFile.size / 1024)} KB
+                        </div>
                       </div>
                       <span className="text-[#059669] font-bold text-xl">→</span>
                       <div>
@@ -585,20 +774,34 @@ const UtilitiesPage: React.FC = () => {
                         <div className="font-display text-xl font-bold text-[#059669]">
                           {compressing ? '...' : formatBytes(compBlob.size)}
                         </div>
+                        <div className="text-[10px] font-mono-meta text-[#888880]">
+                          {compressing ? 'Working...' : `${Math.round(compBlob.size / 1024)} KB`}
+                        </div>
                       </div>
-                      <span
-                        className={`px-3 py-1 rounded-full font-mono-meta text-xs font-bold ${
-                          savedPercent > 0
-                            ? 'bg-[#059669] text-white'
-                            : 'bg-[#fff1ee] text-[#ff3b1f]'
-                        }`}
-                      >
-                        {savedPercent > 0
-                          ? `-${savedPercent}% smaller`
-                          : `${Math.abs(savedPercent)}% larger (try lower quality / WebP)`}
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        <span
+                          className={`px-3 py-1 rounded-full font-mono-meta text-xs font-bold text-center ${
+                            savedPercent > 0
+                              ? 'bg-[#059669] text-white'
+                              : 'bg-[#fff1ee] text-[#ff3b1f]'
+                          }`}
+                        >
+                          {savedPercent > 0
+                            ? `-${savedPercent}% smaller`
+                            : `${Math.abs(savedPercent)}% larger`}
+                        </span>
+                        {actualQuality !== null && outputFormat !== 'image/png' && (
+                          <span className="text-[10px] font-mono-meta text-[#5a5a55] text-center">
+                            Applied quality: {actualQuality}%
+                          </span>
+                        )}
+                      </div>
+                      {sizeMode === 'target' && (
+                        <div className="text-[10px] font-mono-meta text-[#777770]">
+                          Target: {targetKb || '—'} KB
+                        </div>
+                      )}
                     </div>
-
                     <div className="flex gap-2">
                       <button
                         type="button"
@@ -606,7 +809,7 @@ const UtilitiesPage: React.FC = () => {
                         disabled={compressing}
                         className="btn-cobalt px-6 py-3 text-sm cursor-pointer disabled:opacity-50"
                       >
-                        Download Image ↓
+                        Download Image
                       </button>
                       <button
                         type="button"
@@ -668,3 +871,6 @@ const UtilitiesPage: React.FC = () => {
 };
 
 export default UtilitiesPage;
+
+
+

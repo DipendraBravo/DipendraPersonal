@@ -10,6 +10,7 @@ import {
 } from '../data/portfolioData';
 import ScrollReveal from '../components/Effects/ScrollReveal';
 import IncidentSimulator from '../components/Effects/IncidentSimulator';
+import { useSeo } from '../hooks/useSeo';
 
 const MARQUEE_ITEMS = [
   'JAVA 17',
@@ -27,6 +28,13 @@ const MARQUEE_ITEMS = [
 ];
 
 const HomePage: React.FC = () => {
+  useSeo({
+    title: 'Dipendra Tamang (Dipen) | Lead Java Monitoring & SRE Engineer, Nepal',
+    description:
+      'Dipendra Tamang (Dipen) — Lead Monitoring Engineer (Java), Observability & SRE in Kathmandu, Nepal. Explore experience, skills, CV, free PDF to Word, Image Compressor & AI Copilot Chat.',
+    path: '/',
+  });
+
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [showCvPreview, setShowCvPreview] = useState(false);
   const [selectedExp, setSelectedExp] = useState(0);
@@ -203,6 +211,34 @@ const HomePage: React.FC = () => {
 
           <div className="font-mono-meta text-xs uppercase tracking-[0.12em] font-semibold">
             Open Converter →
+          </div>
+        </Link>
+
+        {/* Bottom Row: Free AI Copilot Chat Card */}
+        <Link
+          to="/utilities?tool=ai-chat"
+          className="lg:col-span-4 bento-cobalt p-7 flex flex-col justify-between gap-6 group hero-pop d4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="px-3 py-1 rounded-full bg-white/20 text-[11px] font-mono-meta font-semibold uppercase tracking-[0.08em]">
+              Free AI Copilot · No Signup
+            </span>
+            <span className="h-10 w-10 rounded-full bg-white text-[#1f4eff] flex items-center justify-center font-bold text-xl transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
+              ↗
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
+              Chat with Dipendra AI
+            </h2>
+            <p className="text-sm text-white/85 leading-relaxed">
+              Ask a free AI model about Dipendra (Dipen), his Java/SRE career, skills, projects, or anything else — right in your browser.
+            </p>
+          </div>
+
+          <div className="font-mono-meta text-xs uppercase tracking-[0.12em] font-semibold">
+            Open AI Chat →
           </div>
         </Link>
 

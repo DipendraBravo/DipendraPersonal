@@ -5,6 +5,7 @@ import HomePage from './pages/Home';
 import UtilitiesPage from './pages/UtilitiesPage';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
+import { useSeo } from './hooks/useSeo';
 
 const AppLayout: React.FC = () => {
   return (
@@ -19,6 +20,10 @@ const AppLayout: React.FC = () => {
 };
 
 const NotFoundPage: React.FC = () => {
+  useSeo({
+    title: 'Page Not Found | Dipendra Tamang Portfolio',
+    description: 'The requested page does not exist on Dipendra Tamang (Dipen) portfolio.',
+  });
   return (
     <div className="page-enter max-w-md mx-auto py-24 text-center space-y-5">
       <div className="font-display text-8xl font-bold text-[#1f4eff]">404</div>

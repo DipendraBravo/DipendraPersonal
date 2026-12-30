@@ -50,7 +50,7 @@ export const PROFILE = {
   cvUrl: '/Dipendra-Tamang-CV.pdf',
   cvFileName: 'Dipendra-Tamang-CV.pdf',
   intro:
-    'I keep production Java systems calm, observable, and reliable. Currently leading monitoring, incident response, and root-cause analysis for US healthcare platforms at Smart Data Solution.',
+    'I keep production Java systems calm, observable, and reliable. Currently leading monitoring, incident response, and root-cause analysis for US healthcare platforms at Smart Data Solution. Friends and colleagues also call me Dipen.',
   about:
     'Over the past four years I have worked across backend Java microservices (Spring Boot, Micronaut), fintech protocols (MQTT, AES, dynamic QR), WordPress engineering, and full-scale observability using Graylog, Dynatrace, Observium, and Grafana. I also build free, privacy-first browser utilities anyone can use.',
 };
@@ -202,6 +202,17 @@ export const PROJECTS: ProjectItem[] = [
     description:
       'Inventory management backend modeling products, categories, suppliers, and stock transactions with full Django CRUD views and APIs.',
     tech: ['Python', 'Django', 'ORM'],
+  },
+  {
+    index: '06',
+    title: 'AI Portfolio Copilot',
+    category: 'Free Browser Utility',
+    year: 'Live',
+    description:
+      'Chat with a free AI model about Dipendra (Dipen), his Java/SRE career, skills, projects, and contact details — no signup or API key needed.',
+    tech: ['AI Chat', 'Free Model', 'English'],
+    internalRoute: '/utilities?tool=ai-chat',
+    internalLabel: 'Open AI Chat',
   },
 ];
 
