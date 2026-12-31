@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     q: 'What free tools does dipendratamang.com.np offer?',
-    a: 'Free browser tools include PDF to Word converter, PDF merge/split and images-to-PDF, image compressor with KB target, QR code generator, Nepali date converter (BS to AD and AD to BS), developer toolbox (JSON, Base64, password, hash, word counter, unit converter), and a free AI Copilot chat.',
+    a: 'Free browser tools include PDF to Word converter, PDF toolkit (merge, split, organize and rotate, watermark and page numbers, PDF to images, images to PDF), image compressor with KB target, passport photo maker with A4 print sheets and EXIF-stripping bulk image converter, screenshot beautifier, QR code generator, Nepali date converter (BS to AD and AD to BS), Nepal Hub (land area converter, Romanized Nepali typing, loan EMI and income tax estimator), a 12-in-1 developer toolbox (JSON, YAML, Base64, password, hash, diff checker, JWT decoder, regex tester, cron explainer, word counter, unit converter, case converter), and a free AI Copilot chat.',
   },
 ];
 
@@ -57,7 +57,7 @@ const HomePage: React.FC = () => {
   useSeo({
     title: 'Dipendra Tamang (Dipen) | Lead Java Monitoring & SRE Engineer, Nepal',
     description:
-      'Dipendra Tamang (Dipen) — Lead Monitoring Engineer (Java), Observability & SRE in Kathmandu, Nepal. Explore experience, skills, CV, free PDF to Word, Image Compressor & AI Copilot Chat.',
+      'Dipendra Tamang (Dipen) — Lead Monitoring Engineer (Java), Observability & SRE in Kathmandu, Nepal. Explore experience, skills, CV and free browser tools: PDF Toolkit, Photo Studio, Image Compressor, QR Generator, Nepali Date, Nepal Hub, Dev Toolbox & AI Copilot Chat.',
     path: '/',
   });
 

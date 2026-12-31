@@ -6,6 +6,9 @@ import PdfToolkit from '../components/Tools/PdfToolkit';
 import QrCodeTool from '../components/Tools/QrCodeTool';
 import NepaliDateTool from '../components/Tools/NepaliDateTool';
 import DevToolbox from '../components/Tools/DevToolbox';
+import PhotoStudio from '../components/Tools/PhotoStudio';
+import ScreenshotBeautifier from '../components/Tools/ScreenshotBeautifier';
+import NepalHub from '../components/Tools/NepalHub';
 import { useSeo } from '../hooks/useSeo';
 import { useJsonLd } from '../hooks/useJsonLd';
 import { isToolId, TOOL_ORDER, TOOLS, ToolId } from '../data/tools';
@@ -375,7 +378,7 @@ const UtilitiesPage: React.FC = () => {
           Free Utilities<span className="text-[#1f4eff]">.</span>
         </h1>
         <p className="text-sm sm:text-base text-[#5a5a55] max-w-2xl">
-          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone. PDF tools, image compression, QR codes, Nepali date converter, developer toolbox, plus a free AI Copilot.
+          Every file is processed directly inside your browser — zero uploads to any server, complete privacy, free for everyone. PDF tools, image compression, passport photo studio, screenshot beautifier, QR codes, Nepali date converter, Nepal land/EMI/tax hub, a 12-in-1 developer toolbox, plus a free AI Copilot.
         </p>
       </div>
 
@@ -425,6 +428,17 @@ const UtilitiesPage: React.FC = () => {
 
         {/* ---------------- DEV TOOLBOX ---------------- */}
         {activeTab === 'dev-toolbox' && <DevToolbox onNotice={flashNotice} />}
+
+        {/* ---------------- PHOTO STUDIO ---------------- */}
+        {activeTab === 'photo-studio' && <PhotoStudio onNotice={flashNotice} />}
+
+        {/* ---------------- SCREENSHOT BEAUTIFIER ---------------- */}
+        {activeTab === 'screenshot-beautifier' && (
+          <ScreenshotBeautifier onNotice={flashNotice} />
+        )}
+
+        {/* ---------------- NEPAL HUB ---------------- */}
+        {activeTab === 'nepal-hub' && <NepalHub onNotice={flashNotice} />}
 
         {/* ---------------- PDF TO WORD ---------------- */}
         {activeTab === 'pdf-to-word' && (

@@ -5,7 +5,10 @@ export type ToolId =
   | 'pdf-toolkit'
   | 'qr-code'
   | 'nepali-date'
-  | 'dev-toolbox';
+  | 'dev-toolbox'
+  | 'photo-studio'
+  | 'screenshot-beautifier'
+  | 'nepal-hub';
 
 export interface ToolFaq {
   q: string;
@@ -31,6 +34,9 @@ export const TOOL_ORDER: ToolId[] = [
   'qr-code',
   'nepali-date',
   'dev-toolbox',
+  'photo-studio',
+  'screenshot-beautifier',
+  'nepal-hub',
 ];
 
 export const TOOLS: Record<ToolId, ToolMeta> = {
@@ -77,11 +83,11 @@ export const TOOLS: Record<ToolId, ToolMeta> = {
   'pdf-toolkit': {
     id: 'pdf-toolkit',
     label: 'PDF Toolkit',
-    blurb: 'Merge PDFs, split page ranges, and turn images into a PDF.',
-    title: 'PDF Merge, Split & Images to PDF | Dipendra Tamang',
+    blurb: 'Merge, split, organize & rotate, PDF → images, watermark, page numbers, images → PDF.',
+    title: 'PDF Toolkit — Merge, Split, Organize, Watermark & PDF to Images | Dipendra Tamang',
     description:
-      'Merge multiple PDFs, split PDFs by page range, or convert JPG/PNG images into a single PDF — free, private, in-browser.',
-    keywords: 'merge PDF, split PDF, PDF page extract, images to PDF, JPG to PDF, free PDF tools',
+      'Merge, split, reorder and rotate PDF pages, add watermarks and page numbers, convert PDF to PNG/JPG images, or turn images into a PDF — free and in your browser.',
+    keywords: 'merge PDF, split PDF, organize PDF pages, rotate PDF, watermark PDF, add page numbers PDF, PDF to images, PDF to JPG, images to PDF, free PDF tools',
     accent: '#059669',
     faqs: [
       {
@@ -89,8 +95,12 @@ export const TOOLS: Record<ToolId, ToolMeta> = {
         a: 'Open the PDF Toolkit, pick Merge, select two or more PDFs, arrange the order, and click Merge. Everything runs locally in your browser.',
       },
       {
-        q: 'How do I extract pages from a PDF?',
-        a: 'Use the Split mode and enter a range like 1-3 or 2,4-6. You can download the selected pages as a new PDF.',
+        q: 'How do I extract or reorder pages from a PDF?',
+        a: 'Use Split / Extract to pull out a range like 1-3 or 2,4-6, or use Organize & Rotate to preview thumbnails, reorder, rotate 90° and delete pages before exporting.',
+      },
+      {
+        q: 'Can I convert PDF pages to images or add a watermark?',
+        a: 'Yes. PDF → Images renders pages as PNG or JPG at up to 3× resolution, and Watermark & Numbers stamps custom text and page numbers. Nothing is uploaded.',
       },
     ],
   },
@@ -157,20 +167,92 @@ export const TOOLS: Record<ToolId, ToolMeta> = {
   'dev-toolbox': {
     id: 'dev-toolbox',
     label: 'Dev Toolbox',
-    blurb: 'JSON formatter, Base64, passwords, hashes, word counter & unit converter.',
-    title: 'Developer & Text Toolbox — JSON, Base64, Hash, Password | Dipendra Tamang',
+    blurb: 'JSON, Base64, passwords, hashes, word count, units, case, diff, JWT, regex, cron & JSON ↔ YAML.',
+    title: 'Developer & Text Toolbox — JSON, JWT, Regex, Cron, Diff & YAML | Dipendra Tamang',
     description:
-      'Free browser toolbox: JSON formatter and validator, Base64 encoder, password generator, SHA-256 hash, word counter, and unit converter.',
-    keywords: 'JSON formatter, JSON validator, Base64 encoder, password generator, SHA-256 hash generator, word counter, unit converter',
+      'Free browser toolbox with 12 tools: JSON formatter, Base64, password generator, SHA-256 hash, word counter, unit converter, case converter, diff checker, JWT decoder, regex tester, cron explainer and JSON ↔ YAML.',
+    keywords: 'JSON formatter, JSON validator, YAML to JSON, JSON to YAML, Base64 encoder, password generator, SHA-256 hash, word counter, unit converter, case converter, diff checker, JWT decoder, regex tester, cron expression explainer',
     accent: '#1f4eff',
     faqs: [
       {
         q: 'Is my data safe in the dev toolbox?',
-        a: 'Yes. Every operation (JSON formatting, Base64, hashing, password generation) runs locally in your browser. Nothing is sent to a server.',
+        a: 'Yes. Every operation (JSON, YAML, Base64, hashing, JWT decoding, regex, cron, password generation) runs locally in your browser. Nothing is sent to a server.',
       },
       {
         q: 'How are passwords generated?',
         a: 'Passwords use your browser’s cryptographically secure random number generator (crypto.getRandomValues) and never leave your device.',
+      },
+      {
+        q: 'Does the JWT decoder verify signatures?',
+        a: 'No. It decodes the header and payload and shows expiry status locally, but it does not verify the signature. Never paste live production secrets.',
+      },
+    ],
+  },
+  'photo-studio': {
+    id: 'photo-studio',
+    label: 'Photo Studio',
+    blurb: 'Passport & visa photo maker with A4 print sheets, plus bulk image convert & EXIF stripper.',
+    title: 'Passport Photo Maker & Bulk Image Converter (Strip EXIF) | Dipendra Tamang',
+    description:
+      'Create print-ready Nepal passport, US visa/DV, Schengen or Loksewa photos at 300 DPI with A4 print sheets, or bulk-convert images and strip EXIF/GPS metadata — free, in your browser.',
+    keywords: 'passport photo maker, Nepal passport photo size, US visa photo 2x2, A4 passport photo sheet, bulk image converter, WebP to JPG, strip EXIF, remove GPS metadata',
+    accent: '#1f4eff',
+    faqs: [
+      {
+        q: 'What photo sizes does the passport maker support?',
+        a: 'It includes presets for Nepal Passport/MRP (35 × 45 mm), US Visa/DV (51 × 51 mm), Schengen/EU/India (35 × 45 mm) and Loksewa/square forms (35 × 35 mm) at 300 DPI.',
+      },
+      {
+        q: 'Can I print multiple photos on one A4 sheet?',
+        a: 'Yes. Choose 6, 8 or 12 copies and download a single A4 sheet at 300 DPI with optional thin cut lines.',
+      },
+      {
+        q: 'Does bulk conversion remove location metadata?',
+        a: 'Yes. Images are redrawn through your browser canvas, which automatically strips EXIF, GPS, camera and timestamp metadata.',
+      },
+    ],
+  },
+  'screenshot-beautifier': {
+    id: 'screenshot-beautifier',
+    label: 'Screenshot Beautifier',
+    blurb: 'Turn plain screenshots into gradient mockups — upload or just paste with Ctrl+V.',
+    title: 'Screenshot Beautifier — Gradient Mockups & Window Frames | Dipendra Tamang',
+    description:
+      'Beautify screenshots with gradient backgrounds, padding, rounded corners, shadows and a window frame. Paste directly with Ctrl+V and download 2× PNG — free and private.',
+    keywords: 'screenshot beautifier, screenshot mockup generator, gradient screenshot, window frame screenshot, paste screenshot, social media screenshot, free screenshot editor',
+    accent: '#ff3b1f',
+    faqs: [
+      {
+        q: 'Do I need to upload my screenshot?',
+        a: 'No. You can upload a file or simply press Ctrl+V to paste a screenshot directly from your clipboard; everything is rendered locally in your browser.',
+      },
+      {
+        q: 'Which export options are available?',
+        a: 'Download 1× or 2× HD PNG, or copy the finished image straight back to your clipboard for LinkedIn, X, GitHub or docs.',
+      },
+    ],
+  },
+  'nepal-hub': {
+    id: 'nepal-hub',
+    label: 'Nepal Hub',
+    blurb: 'Land area converter (Ropani/Bigha), Romanized Nepali typing, EMI & Nepal tax estimator.',
+    title: 'Nepal Utilities — Land Converter, Nepali Typing, EMI & Tax | Dipendra Tamang',
+    description:
+      'Free Nepal utilities: Ropani–Aana–Paisa–Dam and Bigha–Kattha–Dhur land converter, Romanized Nepali to Unicode typing, loan EMI calculator and Nepal income tax estimator.',
+    keywords: 'Ropani to Aana, Bigha to Kattha, Dhur converter, Nepali land converter, Romanized Nepali to Unicode, Nepali typing tool, loan EMI calculator Nepal, Nepal income tax calculator',
+    accent: '#ff3b1f',
+    faqs: [
+      {
+        q: 'How are land units converted?',
+        a: 'It uses standard Nepali factors: 1 Ropani = 16 Aana = 5476 sq.ft, 1 Aana = 4 Paisa, 1 Paisa = 4 Dam, and 1 Bigha = 20 Kattha = 72900 sq.ft, 1 Kattha = 20 Dhur.',
+      },
+      {
+        q: 'How do I type बिना special keyboard in Nepali?',
+        a: 'Type Romanized Nepali and the tool converts it to Unicode on the fly. Use capital T, D, N, S for retroflex letters, * for अनुस्वार (ं), ^ for चन्द्रविन्दु (ँ) and | for पूर्णविराम (।).',
+      },
+      {
+        q: 'Is the Nepal income tax estimate official?',
+        a: 'No. It is an estimate using common standard slabs (1%, 10%, 20%, 30%, 36%) for planning. Verify exact SSF, CIT and current fiscal-year rules with your accountant or IRD Nepal.',
       },
     ],
   },

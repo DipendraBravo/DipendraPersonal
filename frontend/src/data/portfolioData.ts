@@ -220,8 +220,8 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Free Browser Utilities',
     year: 'Live',
     description:
-      'PDF merge/split and images-to-PDF, QR code generator, Nepali date converter (BS ↔ AD), and a developer toolbox with JSON formatter, Base64, password generator, hashing, word counter and unit converter — all in-browser.',
-    tech: ['PDF Toolkit', 'QR Code', 'Nepali Date', 'Dev Toolbox'],
+      'PDF toolkit (merge, split, organize/rotate, watermark, PDF ↔ images), photo studio (passport photo maker + A4 sheets, bulk convert & EXIF strip), screenshot beautifier, QR code generator, Nepali date converter, Nepal Hub (land converter, Romanized Nepali typing, EMI & tax estimator), and a 12-tool developer toolbox — all in-browser.',
+    tech: ['PDF Toolkit', 'Photo Studio', 'Screenshot Beautifier', 'Nepal Hub', 'Dev Toolbox'],
     internalRoute: '/utilities/pdf-toolkit',
     internalLabel: 'Open Toolkit',
   },

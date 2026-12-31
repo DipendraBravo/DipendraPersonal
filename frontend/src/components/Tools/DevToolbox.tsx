@@ -1,6 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CronTool, DiffTool, JsonYamlTool, JwtTool, RegexTool } from './DevProTools';
 
-type SubTool = 'json' | 'base64' | 'password' | 'hash' | 'counter' | 'units' | 'case';
+type SubTool =
+  | 'json'
+  | 'base64'
+  | 'password'
+  | 'hash'
+  | 'counter'
+  | 'units'
+  | 'case'
+  | 'diff'
+  | 'jwt'
+  | 'regex'
+  | 'cron'
+  | 'jsonyaml';
 
 const SUB_TOOLS: Array<{ id: SubTool; label: string }> = [
   { id: 'json', label: 'JSON' },
@@ -10,6 +23,11 @@ const SUB_TOOLS: Array<{ id: SubTool; label: string }> = [
   { id: 'counter', label: 'Word Counter' },
   { id: 'units', label: 'Unit Converter' },
   { id: 'case', label: 'Case Converter' },
+  { id: 'diff', label: 'Diff Checker' },
+  { id: 'jwt', label: 'JWT Decoder' },
+  { id: 'regex', label: 'Regex Tester' },
+  { id: 'cron', label: 'Cron Explainer' },
+  { id: 'jsonyaml', label: 'JSON ↔ YAML' },
 ];
 
 function CopyBtn({ text, label = 'Copy' }: { text: string; label?: string }) {
@@ -740,11 +758,11 @@ const DevToolbox: React.FC<{ onNotice: (msg: string) => void }> = ({ onNotice })
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#111111]">Developer &amp; Text Toolbox</h2>
           <p className="text-sm text-[#5a5a55] mt-1">
-            Everyday utilities for developers and writers — all processed locally in your browser.
+            JSON, Base64, passwords, hashing, word counter, unit converter, case converter, diff checker, JWT decoder, regex tester, cron explainer and JSON ↔ YAML — all processed locally in your browser.
           </p>
         </div>
         <span className="px-3 py-1 rounded-full bg-[#e8f8f1] text-[#059669] font-mono-meta text-[11px] font-semibold uppercase">
-          7 tools in one
+          12 tools in one
         </span>
       </div>
 
@@ -773,6 +791,11 @@ const DevToolbox: React.FC<{ onNotice: (msg: string) => void }> = ({ onNotice })
         {sub === 'counter' && <CounterTool />}
         {sub === 'units' && <UnitsTool />}
         {sub === 'case' && <CaseTool />}
+        {sub === 'diff' && <DiffTool />}
+        {sub === 'jwt' && <JwtTool />}
+        {sub === 'regex' && <RegexTool />}
+        {sub === 'cron' && <CronTool />}
+        {sub === 'jsonyaml' && <JsonYamlTool />}
       </div>
     </div>
   );

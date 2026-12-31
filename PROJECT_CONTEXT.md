@@ -16,11 +16,14 @@ Yo file future AI/dev lai project chito bujhna banako ho.
 - UI styling: custom CSS (`src/styles/portfolio.css`, `App.css`, `index.css`) + component classes
 - Browser utilities:
   - PDF to Word: `pdfjs-dist` + `docx` (lazy-loaded on demand)
-  - PDF Toolkit (merge / split / images→PDF): `pdf-lib` (dynamic `import()`)
+  - PDF Toolkit (merge, split/extract, organize & rotate, PDF→images, watermark & page numbers, images→PDF): `pdf-lib` (dynamic `import()`) + `pdfjs-dist` (dynamic `import()` for thumbnails and PDF→images, worker from cdnjs)
   - Image Compressor: browser Canvas API
+  - Photo Studio (passport/visa/Loksewa photo maker at 300 DPI with A4 print sheets + bulk image converter/EXIF stripper): browser Canvas API
+  - Screenshot Beautifier (gradient mockups, window frame, Ctrl+V paste, 2× PNG): browser Canvas API
   - QR Code Generator: `qrcode` (dynamic `import()`)
   - Nepali Date Converter (BS ↔ AD, 2000–2090 BS): `nepali-date-converter`
-  - Dev Toolbox: native Web Crypto / Canvas / Intl APIs (no extra deps)
+  - Nepal Hub (land area converter Ropani/Aana/Paisa/Dam & Bigha/Kattha/Dhur, Romanized Nepali → Unicode typing, loan EMI & Nepal income tax estimator): pure TypeScript
+  - Dev Toolbox (12 sub-tools): native Web Crypto / Canvas / Intl APIs (no extra deps)
 - Static assets/public files: `frontend/public/` (includes `Dipendra-Tamang-CV.pdf`)
 
 ### Backend (`backend/`) — demo/test
@@ -52,7 +55,7 @@ Yo file future AI/dev lai project chito bujhna banako ho.
 │       │   ├── Chat/AiChat.tsx    # AI Copilot chat UI
 │       │   ├── CommandPalette/    # Ctrl/Cmd+K search & actions
 │       │   ├── Content/MarkdownLite.tsx
-│       │   ├── Tools/             # PdfToolkit, QrCodeTool, NepaliDateTool, DevToolbox
+│       │   ├── Tools/             # PdfToolkit, PhotoStudio, ScreenshotBeautifier, NepalHub, QrCodeTool, NepaliDateTool, DevToolbox + DevProTools (Diff/JWT/Regex/Cron/JsonYaml)
 │       │   └── Effects/           # ScrollReveal, IncidentSimulator
 │       ├── data/
 │       │   ├── portfolioData.ts  # MAIN content source (profile, experience, projects, skills, etc.)
@@ -63,7 +66,7 @@ Yo file future AI/dev lai project chito bujhna banako ho.
 │       │   └── useJsonLd.ts      # per-page JSON-LD injection
 │       ├── utils/
 │       │   ├── pdfToWord.ts      # PDF -> DOCX conversion logic
-│       │   ├── pdfTools.ts       # merge/split/images-to-PDF via pdf-lib
+│       │   ├── pdfTools.ts       # merge/split/organize/watermark/PDF→images/images→PDF via pdf-lib + pdfjs-dist
 │       │   ├── aiChat.ts         # keyless free AI providers + streaming
 │       │   └── vcard.ts          # vCard download + share links
 │       └── styles/
@@ -87,7 +90,7 @@ Yo file future AI/dev lai project chito bujhna banako ho.
 ### Routes (`frontend/src/App.tsx`)
 - `/` -> `HomePage` (portfolio: hero, featured AI chat, experience, skills, projects, notes preview, certs/education, FAQ, mailto contact)
 - `/utilities` -> redirects/defaults to `/utilities/pdf-to-word` (legacy `?tool=` links auto-redirect)
-- `/utilities/:toolId` -> `UtilitiesPage` (canonical URL per tool; `pdf-to-word | image-compressor | ai-chat | pdf-toolkit | qr-code | nepali-date | dev-toolbox`)
+- `/utilities/:toolId` -> `UtilitiesPage` (canonical URL per tool; `pdf-to-word | image-compressor | ai-chat | pdf-toolkit | qr-code | nepali-date | dev-toolbox | photo-studio | screenshot-beautifier | nepal-hub`)
 - `/notes` -> `NotesPage` (engineering notes list, Blog JSON-LD)
 - `/notes/:slug` -> `NoteDetailPage` (article, BlogPosting JSON-LD)
 - `/cv` -> `CvPage` (printable online CV, Person JSON-LD, print / save PDF / vCard)
@@ -143,18 +146,21 @@ Edit this file for:
 - education
 
 ### Utilities page (`frontend/src/pages/UtilitiesPage.tsx`)
-Seven tools, each with its own canonical URL `/utilities/<toolId>` (tabs navigate between them; old `?tool=` links redirect):
+Ten tools, each with its own canonical URL `/utilities/<toolId>` (tabs navigate between them; old `?tool=` links redirect):
 - `pdf-to-word` (default): uploads/selects PDF and converts to `.docx` in browser
 - `image-compressor`: compress/resize image in browser (JPEG/WebP/PNG), preview + download
   - Modes: **Quality** slider (10-100%) and **Target Size (KB)** (auto quality binary-search to hit desired file size)
   - Output format, max-width resize, quick presets, and live before/after size comparison (in KB too)
 - `ai-chat`: AI Copilot chat (see above)
-- `pdf-toolkit`: merge multiple PDFs (reorder), split/extract page ranges (`1-3,5`), images (JPG/PNG/WebP) → PDF — via lazy-loaded `pdf-lib`
+- `pdf-toolkit`: 6 modes — **Merge** (multi-PDF, reorder), **Split / Extract** (`1-3,5`), **Organize & Rotate** (page thumbnails, reorder, rotate 90°, delete/restore, rotate all), **PDF → Images** (PNG/JPG, 1×–3×, page range, download all), **Watermark & Numbers** (text/opacity/size/color/angle + page numbering style/position/size), **Images → PDF** (JPG/PNG/WebP) — via lazy-loaded `pdf-lib` + `pdfjs-dist`
 - `qr-code`: QR generator for text/URL, email, phone, SMS, WiFi; size/error-correction/margin/colors; PNG + SVG download — via lazy-loaded `qrcode`
 - `nepali-date`: Bikram Sambat ↔ AD converter (2000–2090 BS), today cards, copy result
-- `dev-toolbox`: 7 sub-tools — JSON format/minify/validate, Base64 encode/decode (UTF-8), password generator (`crypto.getRandomValues`, strength meter), hash (SHA-256/SHA-1/SHA-512 via SubtleCrypto), word counter, unit converter (length/weight/data/time/temperature incl. Tola), case converter (UPPER/lower/Title/Sentence/camel/snake/kebab)
+- `dev-toolbox`: 12 sub-tools — JSON format/minify/validate, Base64 encode/decode (UTF-8), password generator (`crypto.getRandomValues`, strength meter), hash (SHA-256/SHA-1/SHA-512 via SubtleCrypto), word counter, unit converter (length/weight/data/time/temperature incl. Tola), case converter (UPPER/lower/Title/Sentence/camel/snake/kebab), Diff Checker (LCS line diff, optional JSON pretty-format), JWT Decoder (header/payload claims + iat/nbf/exp status, signature shown not verified), Regex Tester (flags, presets, match indexes), Cron Explainer (5-field explanation + next 5 local runs), JSON ↔ YAML converter
+- `photo-studio`: Passport/Visa/Loksewa photo maker (Nepal 35×45 mm, US 51×51 mm, Schengen 35×45 mm, Loksewa 35×35 mm at 300 DPI; zoom/offset/background/face guide overlay preview-only; single JPG/PNG or A4 print sheet with 6/8/12 copies & optional cut lines) + Bulk Image Converter (WebP/JPG/PNG, max width, quality, strips EXIF/GPS via canvas)
+- `screenshot-beautifier`: upload or Ctrl+V paste screenshot; 7 gradient presets, padding/corner radius/shadow sliders, window-dots frame + title, aspect ratio (auto/16:9/4:3/1:1); download 2×/1× PNG or copy image to clipboard
+- `nepal-hub`: 3 tabs — Land Area Converter (Ropani–Aana–Paisa–Dam ↔ Bigha–Kattha–Dhur ↔ sq.ft/sq.m/acre/hectare; factors 5476 / 342.25 / 85.5625 / 21.390625 / 72900 / 3645 / 182.25), Romanized Nepali → Unicode transliteration (caps T/D/N/S for retroflex, `*`=ं, `^`=ँ, `|`=।), Loan EMI Calculator + Nepal Income Tax Estimator (slabs 1/10/20/30/36%, single 5L / couple 6L first slab; labeled estimate only)
 
-All are client-side only (no server upload).
+All are client-side only (no server upload). New-batch files: `utils/pdfTools.ts`, `components/Tools/PdfToolkit.tsx`, `PhotoStudio.tsx`, `ScreenshotBeautifier.tsx`, `NepalHub.tsx`, `DevProTools.tsx` + `DevToolbox.tsx` wiring; registry in `data/tools.ts`; sitemap updated.
 
 ## 5) Backend (demo/test, not primary)
 
